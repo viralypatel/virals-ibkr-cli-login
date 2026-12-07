@@ -65,6 +65,7 @@ login form closed: logged in
 | `-a`, `--app gateway\|tws` | Choose the app without asking |
 | `-m`, `--mode live\|paper` | Choose the trading mode without asking |
 | `-n`, `--fill-only` | Fill the form but don't click Log In |
+| `-r`, `--restart` | If the app is already running, stop it and log in again without asking |
 | `-y`, `--yes` | No prompts: use the flags, keyring and defaults (for shortcuts and scripts) |
 | `-h`, `--help` | Show help |
 | `-- ARGS` | Pass extra arguments to the app's launcher |
@@ -84,7 +85,8 @@ With no credentials (none saved, none typed, or not running in a terminal), the 
 
 ## Behaviour
 
-- Exits quietly if the chosen app is already running.
+- **If the chosen app is already running:** in a terminal, a menu asks whether to restart it and log in (default No). With `-r` it restarts without asking. Otherwise (`-y`, no terminal) the script leaves it alone and exits 0.
+- **Restarting:** the running app is stopped only after you've entered your credentials. The script sends a normal quit request (SIGTERM, which runs the app's shutdown hooks) and forces it to quit only if it is still running after 15 s. A restart ends the running session, including its API connections. Orders already placed stay on IBKR's servers.
 - Exit codes: 0 when logged in, or when the form was filled with `--fill-only` or placeholders; 1 on any failure. Failures include a rejected login, a missing form, no code given, the app exiting, or a timeout.
 - App console output goes to `~/.local/state/ibkr-cli-login/<app>.log`, overwritten on each launch. TWS discards most of its console output itself.
 - Credentials never appear in command-line arguments, the app's environment, logs, or any file outside the keyring.

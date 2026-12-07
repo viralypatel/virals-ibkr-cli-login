@@ -46,7 +46,9 @@ def make_jts(tmp):
     launcher = os.path.join(jts, "tws")
     with open(launcher, "w") as f:
         # Mimics the install4j launcher: honours INSTALL4J_ADD_VM_PARAMS (word-split).
-        f.write("#!/bin/sh\nexec %s/bin/java $INSTALL4J_ADD_VM_PARAMS -Dibkr-cli-login.fake=1 -cp %s FakeLogin \"$@\"\n"
+        # The poses-as property makes the script's "already running" check see it as TWS.
+        f.write("#!/bin/sh\nexec %s/bin/java $INSTALL4J_ADD_VM_PARAMS -Dibkr-cli-login.fake=1 "
+                "-Dibkr-cli-login.poses-as=install4j.jclient.Launcher -cp %s FakeLogin \"$@\"\n"
                 % (jre, classes))
     os.chmod(launcher, 0o755)
     return jts
@@ -103,17 +105,28 @@ def clear_test_keyring():
             subprocess.run(["secret-tool", "clear", "service", TEST_SERVICE, "mode", mode, "user", user])
 
 
-def kill_fake():
-    """Stop fake apps: java processes whose own argv contains the -Dibkr-cli-login.fake=1 marker.
-    (pkill -f would also match any shell whose command line merely mentions it.)"""
+def java_pids(fake):
+    """Java processes posing as / being TWS; fake=True: only our fake apps, False: only real ones.
+    (pkill -f would also match any shell whose command line merely mentions the pattern.)"""
+    pids = []
     for pid in filter(str.isdigit, os.listdir("/proc")):
         try:
             with open("/proc/%s/cmdline" % pid, "rb") as f:
                 argv = f.read().split(b"\0")
         except OSError:
             continue
-        if argv[0].endswith(b"/bin/java") and b"-Dibkr-cli-login.fake=1" in argv:
-            os.kill(int(pid), signal.SIGTERM)
+        if not argv[0].endswith(b"/bin/java"):
+            continue
+        is_fake = b"-Dibkr-cli-login.fake=1" in argv
+        is_tws = any(b"install4j.jclient.Launcher" in a for a in argv)
+        if (fake and is_fake) or (not fake and is_tws and not is_fake):
+            pids.append(int(pid))
+    return pids
+
+
+def kill_fake():
+    for pid in java_pids(fake=True):
+        os.kill(pid, signal.SIGTERM)
     time.sleep(1)
 
 
@@ -124,13 +137,9 @@ def check(name, cond, detail=""):
 
 def main():
     # The script refuses to start TWS while one runs, and the fake app poses as TWS.
-    for pid in subprocess.run(["pgrep", "-f", "install4j.jclient.Launcher"],
-                              capture_output=True, text=True).stdout.split():
-        try:
-            if os.readlink("/proc/%s/exe" % pid).endswith("/java"):
-                sys.exit("A real TWS is running: close it first.")
-        except OSError:
-            pass
+    if java_pids(fake=False):
+        sys.exit("A real TWS is running: close it first.")
+    kill_fake()  # leftovers from an interrupted run
     tmp = tempfile.mkdtemp(prefix="ibkr-cli-login-test-")
     state = os.path.join(tmp, "state")
     env = {k: v for k, v in os.environ.items() if not k.startswith("IBKR_CLI_LOGIN_")}
@@ -199,6 +208,28 @@ def main():
         code, out = run(["-y", "-a", "tws", "-m", "paper"], [("2FA code", "123456")], env)
         ok &= check("-y uses the last account and its saved password",
                     code == 0 and "Using the saved password for alice" in out, out)
+        kill_fake()
+
+        # 6. Already running: leave it (-y), decline (No), restart (Yes), restart without asking (-y -r).
+        run(["-y", "-n", "-a", "tws"], [], env)   # start one: fill-only, stays open
+        first = java_pids(fake=True)
+        code, out = run(["-y", "-a", "tws"], [], env, timeout=20)
+        ok &= check("-y leaves a running app alone",
+                    code == 0 and "already running" in out and java_pids(fake=True) == first, out)
+        code, out = run(["-a", "tws", "-m", "paper"], [("already running", "")], env, timeout=20)
+        ok &= check("answering No leaves it running",
+                    code == 0 and java_pids(fake=True) == first and "Launching" not in out, out)
+        code, out = run(["-a", "tws", "-m", "paper"], [
+            ("already running", "y"), ("Account (paper)", ""), ("2FA code", "123456"),
+        ], env)
+        second = java_pids(fake=True)
+        ok &= check("answering Yes stops it, then logs in",
+                    code == 0 and "Stopping the running TWS" in out and "logged in" in out
+                    and first and second and not set(first) & set(second), out)
+        code, out = run(["-y", "-r", "-a", "tws", "-m", "paper"], [("2FA code", "123456")], env)
+        ok &= check("-r restarts without asking",
+                    code == 0 and "Stopping the running TWS" in out and "Restart it" not in out
+                    and "logged in" in out and not set(second) & set(java_pids(fake=True)), out)
         kill_fake()
 
         # 3. Wrong password via env (live): the rejection is reported quickly, no code asked.

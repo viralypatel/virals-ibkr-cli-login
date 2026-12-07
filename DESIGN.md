@@ -25,7 +25,9 @@ Those are what [IBC](https://github.com/IbcAlpha/IBC) provides. IBC was retired 
 ```
 ibkr-cli-login.sh
   1. Options / menus           app (gateway|tws), mode (live|paper): arrow-key menus in plain Bash
-  2. Already running?          a java process matching GWClient | jclient.Launcher -> exit 0
+  2. Already running?          a java process matching GWClient | jclient.Launcher:
+                               menu "Restart it and log in?" (or -r) -> stop it just before launch (step 5);
+                               otherwise exit 0
   3. Credentials               env -> account menu (saved accounts for the mode) or username prompt
                                -> saved password or password prompt (+ offer to save) -> placeholders (fill only)
   4. Run dir                   mktemp -d $XDG_RUNTIME_DIR/ibkr-cli-login.XXXXXX (0700), FIFO "in" (0600)
@@ -107,6 +109,10 @@ The app, mode and save-to-keyring choices use a ~40-line Bash arrow-key menu (`m
 ### Detecting a running app
 
 `pgrep -f` alone also matches any process whose command line merely mentions the class name: an editor, a `grep`, or a shell running a script. So a match only counts if `/proc/<pid>/exe` is a `java` binary.
+
+### Restarting a running app
+
+The decision is made up front, but the old app is stopped only after the credentials are in, so abandoning the prompts (Ctrl-C) leaves it running. The script sends SIGTERM first, which runs the JVM's shutdown hooks; a real Gateway quit this way in a few seconds. It sends SIGKILL only if the app is still running after 15 s, and refuses to launch if the old one survives even that. The default is "No", and `-y` alone never restarts: killing a logged-in session should always be an explicit choice.
 
 ### Version selection
 

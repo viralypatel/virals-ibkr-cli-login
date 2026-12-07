@@ -30,4 +30,5 @@ Guidance for Claude Code when working in this repository.
 - Inspect a UI: `IBKR_CLI_LOGIN_DEBUG=1`, then read `~/.local/state/ibkr-cli-login/<app>.dump`.
 - Close test apps with anchored patterns, so you don't match your own shell: `pkill -f '^/home/viral/.local/share/i4j_jres/.*GWClient'` and `pkill -f '^/home/viral/Jts/jre/bin/java .*jclient.Launcher'`.
 - Never log in to a real app with real credentials unless the user asks.
+- **Before any test against a real app, check whether the user already has one running** (`pgrep -af 'GWClient|jclient.Launcher'`). If so, ask before closing it: it may be a live, logged-in session. This was learned the hard way: a restart test once killed the user's open Gateway.
 - Keep `README.md` and `DESIGN.md` in sync when behaviour changes.

@@ -10,6 +10,7 @@
 #   -a, --app gateway|tws     which app (default: gateway)
 #   -m, --mode live|paper     trading mode (default: live)
 #   -n, --fill-only           fill the form but don't click Log In
+#   -r, --restart             if the app is already running, stop it without asking
 #   -y, --yes                 don't prompt; use flags, keyring and defaults
 #   -h, --help                show this help
 #
@@ -35,13 +36,14 @@ die() { echo "$*" >&2; exit 1; }
 usage() { sed -n '/^# Usage:/,/^#   -h/p' "$0" | sed 's/^# \{0,1\}//'; }
 
 # ------------------------------------------------------------------ options
-APP="" MODE="" SUBMIT=1 PROMPT=1
+APP="" MODE="" SUBMIT=1 PROMPT=1 RESTART=0
 [[ -t 0 ]] || PROMPT=0
 while (( $# )); do
     case "$1" in
         -a|--app)       (( $# >= 2 )) || die "$1 needs a value: gateway or tws"; APP="$2"; shift 2 ;;
         -m|--mode)      (( $# >= 2 )) || die "$1 needs a value: live or paper"; MODE="$2"; shift 2 ;;
         -n|--fill-only) SUBMIT=0; shift ;;
+        -r|--restart)   RESTART=1; shift ;;
         -y|--yes)       PROMPT=0; shift ;;
         -h|--help)      usage; exit 0 ;;
         --)             shift; break ;;
@@ -133,17 +135,43 @@ esac
 
 # Only a java process counts: pgrep -f alone also matches any command line that
 # merely mentions the pattern (an editor, a grep, a shell running a script).
-app_running() {
+app_pids() {
     local pid
     for pid in $(pgrep -f "$RUNNING_PATTERN"); do
-        if [[ "$(readlink "/proc/$pid/exe" 2>/dev/null)" == */java ]]; then return 0; fi
+        if [[ "$(readlink "/proc/$pid/exe" 2>/dev/null)" == */java ]]; then echo "$pid"; fi
     done
-    return 1
 }
 
-if app_running; then
-    echo "$NAME is already running." >&2
-    exit 0
+# Ask the app to quit (SIGTERM runs its shutdown hooks), force it after 15 s.
+stop_app() {
+    local pids=("$@") alive=() pid _
+    echo "Stopping the running $NAME..."
+    kill -TERM "${pids[@]}" 2>/dev/null || true
+    for _ in $(seq 30); do
+        alive=()
+        for pid in "${pids[@]}"; do
+            if kill -0 "$pid" 2>/dev/null; then alive+=("$pid"); fi
+        done
+        (( ${#alive[@]} )) || return 0
+        sleep 0.5
+    done
+    echo "Still running after 15 s; forcing it to quit."
+    kill -KILL "${alive[@]}" 2>/dev/null || true
+    sleep 1
+}
+
+# Decide now, stop later: the old app keeps running until the credentials are
+# in, so cancelling the prompts leaves it untouched.
+mapfile -t RUNNING_PIDS < <(app_pids)
+if (( ${#RUNNING_PIDS[@]} )); then
+    if (( ! RESTART )) && (( PROMPT )); then
+        menu restart "$NAME is already running. Restart it and log in?" "no:No, leave it running" "yes:Yes, restart it"
+        if [[ "$restart" == yes ]]; then RESTART=1; fi
+    fi
+    if (( ! RESTART )); then
+        echo "$NAME is already running." >&2
+        exit 0
+    fi
 fi
 
 # -------------------------------------------------------------- credentials
@@ -250,6 +278,11 @@ agent_opts="dir=$RUN_DIR,mode=$MODE"
 mkdir -p "$LOG_DIR"
 LOG_FILE="$LOG_DIR/$APP.log"
 : > "$LOG_FILE"
+
+if (( ${#RUNNING_PIDS[@]} )); then
+    stop_app "${RUNNING_PIDS[@]}"
+    if [[ -n "$(app_pids)" ]]; then die "$NAME could not be stopped."; fi
+fi
 
 echo "Launching $NAME ($MODE) from $LAUNCHER"
 INSTALL4J_ADD_VM_PARAMS="${INSTALL4J_ADD_VM_PARAMS:-} -javaagent:$AGENT_JAR=$agent_opts" \
