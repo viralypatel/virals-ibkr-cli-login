@@ -16,6 +16,7 @@ Those are what [IBC](https://github.com/IbcAlpha/IBC) provides. IBC was retired 
 | File | Role |
 |---|---|
 | `ibkr-cli-login.sh` | Prompts, credential handling, app/launcher selection, launch, and relaying the agent's status and code requests |
+| `ibkr-cli-stop.sh` | Stops running Gateway/TWS instances, detected and stopped the same way as for a restart |
 | `agent/src/ibkrclilogin/LoginAgent.java` | Java agent loaded into the app's JVM: selects the mode, fills, clicks Log In, and watches for 2FA and rejections |
 | `agent/build.sh` | Compiles the agent against the Gateway's bundled Java 17 runtime |
 | `test/FakeLogin.java`, `test/run-fake.py` | Stand-in login UI and an end-to-end test driver |

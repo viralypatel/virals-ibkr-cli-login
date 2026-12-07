@@ -92,6 +92,16 @@ With no credentials (none saved, none typed, or not running in a terminal), the 
 - App console output goes to `~/.local/state/ibkr-cli-login/<app>.log`, overwritten on each launch. TWS discards most of its console output itself.
 - Credentials never appear in command-line arguments, the app's environment, logs, or any file outside the keyring.
 
+## Stopping the apps
+
+```bash
+./ibkr-cli-stop.sh            # stop IB Gateway and TWS, if running
+./ibkr-cli-stop.sh -a tws     # only TWS (or -a gateway)
+./ibkr-cli-stop.sh -y         # don't ask first
+```
+
+In a terminal it lists what is running and asks before stopping it (default No). Without a terminal, or with `-y`, it stops without asking. Each app gets a normal quit request (SIGTERM) and is forced to quit only if still running after 15 s, as with a restart. Stopping ends the session and its API connections. Exit code 0 if nothing was running or everything stopped.
+
 ## Troubleshooting
 
 - **"login form not found" / "'Paper Trading' choice not found":** IBKR may have changed the login window. Run with `IBKR_CLI_LOGIN_DEBUG=1` and look at the `.dump` file.

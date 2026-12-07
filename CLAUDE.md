@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## Project
 
-`ibkr-cli-login.sh` logs in to IB Gateway (`~/Jts/ibgateway/<newest>/ibgateway`) or TWS (`~/Jts/tws`). It prompts for the app, live/paper mode and credentials, then launches the app with a Java agent (`agent/src/ibkrclilogin/LoginAgent.java`) that selects the mode, fills the Swing login form, clicks Log In, and relays 2FA code requests. The script and agent talk through a private run directory: a FIFO `in` and a line file `status`. See `README.md` for usage and `docs/DESIGN.md` for the protocol and rationale.
+`ibkr-cli-login.sh` logs in to IB Gateway (`~/Jts/ibgateway/<newest>/ibgateway`) or TWS (`~/Jts/tws`). It prompts for the app, live/paper mode and credentials, then launches the app with a Java agent (`agent/src/ibkrclilogin/LoginAgent.java`) that selects the mode, fills the Swing login form, clicks Log In, and relays 2FA code requests. `ibkr-cli-stop.sh` stops running instances. The script and agent talk through a private run directory: a FIFO `in` and a line file `status`. See `README.md` for usage and `docs/DESIGN.md` for the protocol and rationale.
 
 ## Principles
 
