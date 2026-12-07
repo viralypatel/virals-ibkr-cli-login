@@ -102,7 +102,7 @@ With no credentials (none saved, none typed, or not running in a terminal), the 
 
 `test/run-fake.py` runs the script end to end against `test/FakeLogin.java`, a stand-in login window with a 2FA dialog. It checks paper mode, a wrong code followed by a retry, placeholders never being submitted, and rejection reporting. No IBKR app or account is used. Close any real TWS first.
 
-See [DESIGN.md](DESIGN.md) for how it works and why.
+See [docs/DESIGN.md](docs/DESIGN.md) for how it works and why.
 
 ## Licence
 
