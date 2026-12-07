@@ -1,0 +1,7 @@
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Never commit credentials
+.env
+*.secret
+agent/build/
