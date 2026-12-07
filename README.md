@@ -85,6 +85,7 @@ With no credentials (none saved, none typed, or not running in a terminal), the 
 
 ## Behaviour
 
+- **Over SSH:** run it from an SSH session the same way. With no display in the shell, the script takes `DISPLAY` and `XAUTHORITY` from your desktop session (via `systemctl --user show-environment`), so the app opens on the machine's desktop. You must be logged in to the desktop there. A locked screen is fine (tested), but the machine must be awake: a suspended laptop can't be reached over SSH. The keyring works over SSH as long as the desktop session has unlocked it. If there is no desktop session, the script exits with "No display found". X11 forwarding (`ssh -X`) is used as-is if you enable it.
 - **If the chosen app is already running:** in a terminal, a menu asks whether to restart it and log in (default No). With `-r` it restarts without asking. Otherwise (`-y`, no terminal) the script leaves it alone and exits 0.
 - **Restarting:** the running app is stopped only after you've entered your credentials. The script sends a normal quit request (SIGTERM, which runs the app's shutdown hooks) and forces it to quit only if it is still running after 15 s. A restart ends the running session, including its API connections. Orders already placed stay on IBKR's servers.
 - Exit codes: 0 when logged in, or when the form was filled with `--fill-only` or placeholders; 1 on any failure. Failures include a rejected login, a missing form, no code given, the app exiting, or a timeout.

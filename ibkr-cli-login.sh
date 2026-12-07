@@ -51,6 +51,16 @@ while (( $# )); do
     esac
 done
 
+# Over SSH there is no display: open the app on the user's desktop session,
+# whose display variables gnome-session exports to the systemd user manager.
+if [[ -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]]; then
+    while IFS='=' read -r name value; do
+        case "$name" in DISPLAY|XAUTHORITY|WAYLAND_DISPLAY) export "$name=$value" ;; esac
+    done < <(systemctl --user show-environment 2>/dev/null || true)
+    [[ -n "${DISPLAY:-}" ]] || die "No display found. Log in to the desktop on this machine first (the app opens there)."
+    echo "No display in this shell: opening the app on the desktop ($DISPLAY)."
+fi
+
 # Arrow-key menu: menu VAR "Title" value:label ...   (first entry is the default)
 # Up/Down or j/k move, Enter selects; a number or an option's first letter jumps to it.
 menu() {

@@ -24,7 +24,8 @@ Those are what [IBC](https://github.com/IbcAlpha/IBC) provides. IBC was retired 
 
 ```
 ibkr-cli-login.sh
-  1. Options / menus           app (gateway|tws), mode (live|paper): arrow-key menus in plain Bash
+  1. Options / menus           app (gateway|tws), mode (live|paper): arrow-key menus in plain Bash;
+                               no display (SSH) -> import DISPLAY/XAUTHORITY from systemctl --user show-environment
   2. Already running?          a java process matching GWClient | jclient.Launcher:
                                menu "Restart it and log in?" (or -r) -> stop it just before launch (step 5);
                                otherwise exit 0
@@ -105,6 +106,10 @@ Fedora's `java-25-openjdk` package has no `javac` binary and can't use `--releas
 ### Menus
 
 The app, mode and save-to-keyring choices use a ~40-line Bash arrow-key menu (`menu` in `ibkr-cli-login.sh`) rather than `select`, `whiptail`, `fzf` or `gum`, so nothing has to be installed. It reads keys with `read -rsn1`, recognises the `ESC [ A/B` arrow sequences, redraws in place with ANSI cursor movement, and collapses to a summary line once a choice is made. An `EXIT` trap restores the hidden cursor even after Ctrl-C. With `-y` or no terminal, no menu is shown and defaults or flags apply.
+
+### Running over SSH
+
+An SSH shell has `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` (from `pam_systemd`), so the run dir and keyring work, but it has no `DISPLAY`, and the JVM exits without one. When neither `DISPLAY` nor `WAYLAND_DISPLAY` is set, the script imports `DISPLAY`, `XAUTHORITY` and `WAYLAND_DISPLAY` from `systemctl --user show-environment`, where gnome-session exports them, and the app opens on the desktop. AWT uses X11, so `DISPLAY` and the Xwayland auth file are what matter. A display already set (local terminal, `ssh -X`) is left alone.
 
 ### Detecting a running app
 
