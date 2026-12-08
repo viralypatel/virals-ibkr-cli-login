@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## Project
 
-`ibkr-cli-login.sh` logs in to IB Gateway (`~/Jts/ibgateway/<newest>/ibgateway`) or TWS (`~/Jts/tws`). It prompts for the app, live/paper mode and credentials, then launches the app with a Java agent (`agent/src/ibkrclilogin/LoginAgent.java`) that selects the mode, fills the Swing login form, clicks Log In, and relays 2FA code requests. `ibkr-cli-stop.sh` stops running instances. The script and agent talk through a private run directory: a FIFO `in` and a line file `status`. See `README.md` for usage and `docs/DESIGN.md` for the protocol and rationale.
+`ibkr-cli-login.sh` logs in to IB Gateway (`~/Jts/ibgateway/<newest>/ibgateway`) or TWS (`~/Jts/tws`). It prompts for the app, live/paper mode and credentials, then launches the app with a Java agent (`agent/src/ibkrclilogin/LoginAgent.java`) that selects the mode, fills the Swing login form, clicks Log In, and relays 2FA code requests. `ibkr-cli-stop.sh` stops running instances. The script and agent talk through a private run directory: a FIFO `in` and a line file `status`. See `README.md` for usage, `docs/REFERENCE.md` for options and detailed behaviour, and `docs/DESIGN.md` for the protocol and rationale.
 
 ## Principles
 
@@ -31,4 +31,4 @@ Guidance for Claude Code when working in this repository.
 - Close test apps with anchored patterns, so you don't match your own shell: `pkill -f '^/home/viral/.local/share/i4j_jres/.*GWClient'` and `pkill -f '^/home/viral/Jts/jre/bin/java .*jclient.Launcher'`.
 - Never log in to a real app with real credentials unless the user asks.
 - **Before any test against a real app, check whether the user already has one running** (`pgrep -af 'GWClient|jclient.Launcher'`). If so, ask before closing it: it may be a live, logged-in session. This was learned the hard way: a restart test once killed the user's open Gateway.
-- Keep `README.md` and `docs/DESIGN.md` in sync when behaviour changes.
+- Keep `README.md`, `docs/REFERENCE.md` and `docs/DESIGN.md` in sync when behaviour changes.
